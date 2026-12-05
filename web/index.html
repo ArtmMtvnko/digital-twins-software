@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Цифровий двійник НСПТ</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="scene">
+        <canvas id="scene"></canvas>
+        <nav class="toolbar" id="toolbar"></nav>
+        <div class="hint">ЛКМ — обертання · колесо — масштаб · ПКМ — зсув · клік на елементі — фокус · Esc — загальний вигляд</div>
+      </section>
+      <aside class="sidebar" id="sidebar">
+        <h1>Насосна станція</h1>
+        <p class="muted">Оберіть елемент на сцені</p>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

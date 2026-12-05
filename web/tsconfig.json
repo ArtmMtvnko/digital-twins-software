@@ -1,0 +1,13 @@
+{
+  // Налаштування для вебзастосунку: ті самі правила, що й для src/, але для браузера.
+  // Збирає Vite, tsc лише перевіряє типи. rootDir — корінь проєкту, бо застосунок
+  // може імпортувати спільні типи з src/
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["vite/client"]
+  },
+  "include": ["."]
+}

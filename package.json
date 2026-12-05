@@ -19,6 +19,8 @@
     "twins:query": "tsx scripts/query-twins.ts",
     "twins:watch": "tsx scripts/watch-twins.ts",
     "model": "tsx scripts/build-model.ts",
+    "web": "vite web",
+    "web:build": "vite build web",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -37,7 +39,8 @@
     "@types/pg": "^8.23.1",
     "@types/three": "^0.187.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
   },
   "dependencies": {
     "mqtt": "^5.16.1",
