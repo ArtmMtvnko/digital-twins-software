@@ -19,6 +19,7 @@
     "twins:query": "tsx scripts/query-twins.ts",
     "twins:watch": "tsx scripts/watch-twins.ts",
     "model": "tsx scripts/build-model.ts",
+    "anomaly": "tsx scripts/anomaly.ts",
     "web": "vite web",
     "web:build": "vite build web",
     "test": "echo \"Error: no test specified\" && exit 1"

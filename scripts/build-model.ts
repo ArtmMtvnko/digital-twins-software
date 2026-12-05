@@ -31,7 +31,7 @@ const COLORS = {
   motor: 0x4a5866,
   frame: 0x3b3f44,
   fan: 0xd0d4d8,
-  valve: 0xc0392b,
+  valve: 0x5d6d7e, // не червоний: червоний на сцені означає аварію
   gauge: 0xf0f0f0,
   tank: 0x2e86c1,
   flowmeter: 0x1abc9c,

@@ -3,6 +3,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 const BACKGROUND = 0xeef1f4;
 const FOCUS_DURATION_S = 0.6;
@@ -12,8 +13,6 @@ const OVERVIEW = {
   position: new THREE.Vector3(4.5, 3.5, 6),
   target: new THREE.Vector3(0, 0.8, -0.3),
 };
-
-const SELECTION_EMISSIVE = new THREE.Color(0x2f6db5).multiplyScalar(0.35);
 
 interface CameraMove {
   fromPosition: THREE.Vector3;
@@ -28,12 +27,13 @@ export class StationScene {
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGLRenderer;
   readonly controls: OrbitControls;
+  /** Шар HTML-підписів поверх полотна (спливні панелі) */
+  private readonly labels = new CSS2DRenderer();
 
   private readonly timer = new THREE.Timer();
   private readonly raycaster = new THREE.Raycaster();
   private readonly frameCallbacks: ((dt: number) => void)[] = [];
   private cameraMove: CameraMove | null = null;
-  private selected: THREE.Object3D | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -42,6 +42,9 @@ export class StationScene {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene.background = new THREE.Color(BACKGROUND);
+
+    this.labels.domElement.className = 'labels';
+    canvas.after(this.labels.domElement);
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     this.camera.position.copy(OVERVIEW.position);
@@ -89,28 +92,25 @@ export class StationScene {
     return hit?.object ?? null;
   }
 
-  /** Плавно навести камеру на об’єкт, зберігши напрямок погляду */
+  /**
+   * Плавно навести камеру на об’єкт, зберігши напрямок погляду.
+   * Точка погляду трохи вище центру елемента, щоб над ним вмістилась спливна панель.
+   */
   focusOn(object: THREE.Object3D): void {
     const box = new THREE.Box3().setFromObject(object);
-    const center = box.getCenter(new THREE.Vector3());
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+    const target = box.getCenter(new THREE.Vector3());
+    target.y += radius * 0.6;
 
     const fov = THREE.MathUtils.degToRad(this.camera.fov);
-    const distance = Math.max(radius / Math.sin(fov / 2), this.controls.minDistance) * 1.3;
+    const distance = Math.max(radius / Math.sin(fov / 2), this.controls.minDistance) * 1.4;
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
 
-    this.moveCamera(center.clone().add(direction.multiplyScalar(distance)), center);
+    this.moveCamera(target.clone().add(direction.multiplyScalar(distance)), target);
   }
 
   resetView(): void {
     this.moveCamera(OVERVIEW.position.clone(), OVERVIEW.target.clone());
-  }
-
-  /** Підсвітити обраний елемент (null — зняти виділення) */
-  select(object: THREE.Object3D | null): void {
-    if (this.selected) setEmissive(this.selected, new THREE.Color(0x000000));
-    this.selected = object;
-    if (object) setEmissive(object, SELECTION_EMISSIVE);
   }
 
   private moveCamera(toPosition: THREE.Vector3, toTarget: THREE.Vector3): void {
@@ -140,20 +140,14 @@ export class StationScene {
     for (const callback of this.frameCallbacks) callback(dt);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+    this.labels.render(this.scene, this.camera);
   }
 
   private resize(): void {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     this.renderer.setSize(width, height, false);
+    this.labels.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
-}
-
-function setEmissive(object: THREE.Object3D, color: THREE.Color): void {
-  object.traverse((node) => {
-    if (node instanceof THREE.Mesh && node.material instanceof THREE.MeshStandardMaterial) {
-      node.material.emissive.copy(color);
-    }
-  });
 }

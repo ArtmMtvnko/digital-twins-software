@@ -1,8 +1,8 @@
 import { connect, type MqttClient } from 'mqtt';
-import { config } from '../config.ts';
-import type { Reading } from '../emulator/sampler.ts';
-import type { Sensor } from '../emulator/sensors.ts';
-import { STATUS_TOPIC, telemetryTopic, type TelemetryMessage } from '../shared/telemetry.ts';
+import { config } from '../config.js';
+import type { Reading } from '../emulator/sampler.js';
+import type { Sensor } from '../emulator/sensors.js';
+import { SIM_ANOMALY_TOPIC, STATUS_TOPIC, telemetryTopic, type TelemetryMessage } from '../shared/telemetry.js';
 
 /** Видавець: перетворює вимірювання емулятора на MQTT-повідомлення й надсилає їх у брокер. */
 export class Publisher {
@@ -13,7 +13,7 @@ export class Publisher {
   constructor() {
     this.client = connect(config.mqtt.url, {
       clientId: `${config.mqtt.stationId}-emulator`,
-      // Last Will: якщо емулятор зникне без попередження, брокер сам опублікує «connection_lost»
+      // Last Will: якщо емулятор зникне без попередження, брокер сам опублікує «offline»
       will: { topic: STATUS_TOPIC, payload: Buffer.from('connection_lost'), qos: 1, retain: true },
     });
 
@@ -35,6 +35,14 @@ export class Publisher {
       qos: config.mqtt.qos,
       // Подієві сигнали рідкісні: брокер запам’ятовує останнє значення для нових підписників
       retain: sensor.frequency === 'event',
+    });
+  }
+
+  /** Команди ручного запуску аномалій (pnpm anomaly <id>) */
+  onAnomalyCommand(handler: (id: string) => void): void {
+    this.client.subscribe(SIM_ANOMALY_TOPIC, { qos: 1 });
+    this.client.on('message', (topic, payload) => {
+      if (topic === SIM_ANOMALY_TOPIC) handler(payload.toString().trim());
     });
   }
 

@@ -2,7 +2,7 @@
  * Спільний «контракт» між видавцем і підписником:
  * структура топіків і формат повідомлення телеметрії (крок 4).
  */
-import { config } from '../config.ts';
+import { config } from '../config.js';
 
 /** Показання датчика: число (тиск, вібрація…), рядок (стан, режим) або логічне (сухий хід). */
 export type SensorValue = number | string | boolean;
@@ -21,6 +21,12 @@ const ROOT_TOPIC = `nspt/${config.mqtt.stationId}`;
 
 /** Службовий топік: online / offline. Сюди ж брокер публікує Last Will. */
 export const STATUS_TOPIC = `${ROOT_TOPIC}/status`;
+
+/**
+ * Керування симуляцією (ручний запуск аномалій). Топік поза деревом станції,
+ * щоб не потрапляти в підписку на телеметрію.
+ */
+export const SIM_ANOMALY_TOPIC = `nspt-sim/${config.mqtt.stationId}/anomaly`;
 
 /** Підписка на всі топіки станції. */
 export const STATION_SUBSCRIPTION = `${ROOT_TOPIC}/#`;

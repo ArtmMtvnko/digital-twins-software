@@ -1,14 +1,15 @@
-import { AnomalyScheduler } from './emulator/anomalies.ts';
-import { config } from './config.ts';
-import { Publisher } from './mqtt/publisher.ts';
-import { Sampler, type Reading } from './emulator/sampler.ts';
-import { createSensors, type Sensor } from './emulator/sensors.ts';
-import { Station } from './emulator/station.ts';
+import { AnomalyScheduler } from './emulator/anomalies.js';
+import { config } from './config.js';
+import { Publisher } from './mqtt/publisher.js';
+import { Sampler, type Reading } from './emulator/sampler.js';
+import { createSensors, type Sensor } from './emulator/sensors.js';
+import { Station } from './emulator/station.js';
 
 const station = new Station(config.startHour);
 const anomalies = new AnomalyScheduler(station, (message) => console.log(`${clock()}  ⚠ ${message}`));
 
 const publisher = new Publisher();
+publisher.onAnomalyCommand((id) => anomalies.trigger(id));
 
 let readingsThisSecond = 0;
 const sampler = new Sampler(createSensors(station), (reading: Reading, sensor: Sensor) => {
