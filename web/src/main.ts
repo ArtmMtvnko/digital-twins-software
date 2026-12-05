@@ -1,20 +1,62 @@
 /**
  * Вебзастосунок 3D-візуалізації цифрового двійника насосної станції.
  */
+import { BINDINGS, formatReading } from './bindings.ts';
 import { COMPONENT_TITLES, COMPONENTS, findComponent, loadStationModel, type ComponentName } from './model.ts';
 import { StationScene } from './scene.ts';
+import { TwinSource, type ConnectionStatus, type ThingName } from './twin-source.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const toolbar = document.querySelector<HTMLElement>('#toolbar')!;
 const sidebar = document.querySelector<HTMLElement>('#sidebar')!;
+const connection = document.querySelector<HTMLElement>('#connection')!;
 
 const view = new StationScene(canvas);
 const model = await loadStationModel();
 view.scene.add(model.root);
 
-// ---------- Вибір елемента ----------
+// ---------- Дані двійників ----------
+
+const STATUS_TEXT: Record<ConnectionStatus, string> = {
+  connecting: 'Підключення до Ditto…',
+  online: 'Ditto: на зв’язку',
+  offline: 'Ditto: немає зв’язку',
+};
+
+const twins = new TwinSource((status) => {
+  connection.textContent = STATUS_TEXT[status];
+  connection.dataset['status'] = status;
+});
+
+twins.subscribe((name) => {
+  if (name === (selected ?? 'station')) renderSidebar();
+});
+
+twins.start();
+
+// ---------- Бічна панель ----------
 
 let selected: ComponentName | null = null;
+
+/** Поточні значення обраного елемента (або станції загалом, якщо нічого не обрано) */
+function renderSidebar(): void {
+  const name: ThingName = selected ?? 'station';
+  const title = selected ? COMPONENT_TITLES[selected] : 'Насосна станція';
+  const rows = BINDINGS[name]
+    .map((reading) => {
+      const value = formatReading(reading, twins.value(name, reading.feature, reading.property));
+      return `<tr><td>${reading.label}</td><td>${value}</td></tr>`;
+    })
+    .join('');
+
+  sidebar.innerHTML = `
+    <h1>${title}</h1>
+    <p class="muted">nspt.station1:${name}</p>
+    <table class="readings">${rows}</table>`;
+}
+
+// ---------- Вибір елемента ----------
+
 const buttons = new Map<ComponentName | null, HTMLButtonElement>();
 
 function select(name: ComponentName | null): void {
@@ -24,9 +66,7 @@ function select(name: ComponentName | null): void {
   else view.resetView();
 
   for (const [key, button] of buttons) button.classList.toggle('active', key === name);
-  sidebar.innerHTML = name
-    ? `<h1>${COMPONENT_TITLES[name]}</h1><p class="muted">${model.components[name].userData['thingId']}</p>`
-    : '<h1>Насосна станція</h1><p class="muted">Оберіть елемент на сцені</p>';
+  renderSidebar();
 }
 
 function addButton(name: ComponentName | null, title: string): void {

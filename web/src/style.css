@@ -74,3 +74,43 @@ body {
 .muted {
   color: #7b8794;
 }
+
+.connection {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #ffffffe6;
+  font-size: 12px;
+}
+
+.connection::before {
+  content: '●';
+  margin-right: 6px;
+  color: #f0b429;
+}
+
+.connection[data-status='online']::before {
+  color: #27ab83;
+}
+
+.connection[data-status='offline']::before {
+  color: #e12d39;
+}
+
+.readings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.readings td {
+  padding: 6px 0;
+  border-bottom: 1px solid #eef1f4;
+}
+
+.readings td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
