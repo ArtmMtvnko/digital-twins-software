@@ -11,7 +11,7 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: 1fr 440px;
   height: 100vh;
 }
 
@@ -187,4 +187,105 @@ body {
   justify-content: space-between;
   padding: 6px 0;
   border-bottom: 1px solid #eef1f4;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.kpi {
+  padding: 8px 10px;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+}
+
+.kpi-label,
+.kpi-note {
+  font-size: 12px;
+  color: #7b8794;
+}
+
+.kpi-note {
+  min-height: 14px;
+}
+
+.kpi-value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-value-text {
+  font-size: 16px;
+  line-height: 27px;
+}
+
+.kpi-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: #52606d;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 20px 0 4px;
+}
+
+.history-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.periods {
+  display: flex;
+  gap: 4px;
+}
+
+.periods button {
+  padding: 3px 8px;
+  border: 1px solid #c5ccd3;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.periods button.active {
+  border-color: #2f6db5;
+  background: #2f6db5;
+  color: #fff;
+}
+
+.chart {
+  margin-top: 12px;
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3e4c59;
+}
+
+.chart .u-legend {
+  font-size: 12px;
+}
+
+.history-status {
+  font-size: 12px;
 }

@@ -82,6 +82,13 @@ export const config = {
     flushIntervalMs: 1000,
   },
 
+  historyApi: {
+    /** Порт HTTP API історії для дашборду (pnpm dev:api) */
+    port: Number(process.env.HISTORY_API_PORT ?? 3001),
+    /** Скільки точок (не більше) повертати на один графік: дані агрегуються до цієї кількості */
+    maxPoints: 300,
+  },
+
   sync: {
     /** Скільки утримувати повідомлення в буфері, щоб упорядкувати їх за часом вимірювання, мс. */
     reorderDelayMs: 200,

@@ -1,12 +1,13 @@
 /**
  * Вебзастосунок 3D-візуалізації цифрового двійника насосної станції.
  */
-import { BINDINGS, formatReading } from './bindings.ts';
+import { BINDINGS } from './bindings.ts';
+import { Dashboard } from './dashboard.ts';
 import { StationEffects } from './effects.ts';
 import { COMPONENT_TITLES, COMPONENTS, findComponent, loadStationModel, type ComponentName } from './model.ts';
 import { Popup } from './popup.ts';
 import { StationScene } from './scene.ts';
-import { componentStatus, LEVEL_TITLES, worst, type ComponentStatus } from './status.ts';
+import { componentStatus, worst, type ComponentStatus } from './status.ts';
 import { TwinSource, type ConnectionStatus } from './twin-source.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -42,6 +43,8 @@ const twins = new TwinSource((status) => {
 });
 twins.subscribe(() => refresh());
 
+const dashboard = new Dashboard(sidebar, twins, (name) => select(name));
+
 /** Перерахувати стан елементів і оновити сцену та панелі */
 function refresh(): void {
   for (const name of COMPONENTS) {
@@ -59,10 +62,10 @@ function refresh(): void {
   }
 
   renderPopup();
-  renderSidebar();
+  dashboard.renderLive(statuses);
 }
 
-// ---------- Спливна панель і бічна панель ----------
+// ---------- Спливна панель ----------
 
 function renderPopup(): void {
   if (!selected) return;
@@ -75,30 +78,6 @@ function renderPopup(): void {
     })),
   });
 }
-
-/** Зведені показники станції і стан кожного елемента */
-function renderSidebar(): void {
-  const summary = BINDINGS.station
-    .map((reading) => {
-      const value = formatReading(reading, twins.value('station', reading.feature, reading.property));
-      return `<tr><td>${reading.label}</td><td>${value}</td></tr>`;
-    })
-    .join('');
-  const list = COMPONENTS.map(
-    (name) => `<li data-name="${name}"><span>${COMPONENT_TITLES[name]}</span>
-      <span class="badge" data-level="${statuses[name].level}">${LEVEL_TITLES[statuses[name].level]}</span></li>`,
-  ).join('');
-
-  sidebar.innerHTML = `
-    <h1>Насосна станція</h1>
-    <table class="readings">${summary}</table>
-    <ul class="status-list">${list}</ul>`;
-}
-
-sidebar.addEventListener('click', (event) => {
-  const item = (event.target as HTMLElement).closest<HTMLElement>('li[data-name]');
-  if (item) select(item.dataset['name'] as ComponentName);
-});
 
 // ---------- Вибір елемента ----------
 

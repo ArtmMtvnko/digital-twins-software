@@ -22,6 +22,7 @@
     "anomaly": "tsx scripts/anomaly.ts",
     "web": "vite web",
     "web:build": "vite build web",
+    "dev:api": "tsx watch src/history-api/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -46,6 +47,7 @@
   "dependencies": {
     "mqtt": "^5.16.1",
     "pg": "^8.23.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "uplot": "^1.6.32"
   }
 }
