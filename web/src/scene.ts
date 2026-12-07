@@ -75,9 +75,10 @@ export class StationScene {
     this.scene.add(sun);
   }
 
-  /** Виклик на кожному кадрі (для анімацій), dt — секунди від попереднього кадру */
-  onFrame(callback: (dt: number) => void): void {
+  /** Виклик на кожному кадрі (для анімацій), dt — секунди від попереднього кадру. Повертає функцію відписки */
+  onFrame(callback: (dt: number) => void): () => void {
     this.frameCallbacks.push(callback);
+    return () => this.frameCallbacks.splice(this.frameCallbacks.indexOf(callback), 1);
   }
 
   /** Меш під курсором миші або null */

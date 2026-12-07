@@ -2,6 +2,7 @@
  * Вебзастосунок 3D-візуалізації цифрового двійника насосної станції.
  */
 import { Alerts } from './alerts.ts';
+import { runBenchmark } from './benchmark.ts';
 import { BINDINGS } from './bindings.ts';
 import { Dashboard } from './dashboard.ts';
 import { StationEffects } from './effects.ts';
@@ -144,4 +145,12 @@ window.addEventListener('keydown', (event) => {
 
 refresh();
 select(null);
-twins.start();
+
+// ?bench — вимірювання продуктивності на згенерованих даних замість підключення до Ditto
+if (new URLSearchParams(location.search).has('bench')) {
+  online = true;
+  connection.textContent = 'Бенчмарк: дані генеруються';
+  void runBenchmark(twins, view, document.querySelector<HTMLElement>('#bench')!);
+} else {
+  twins.start();
+}

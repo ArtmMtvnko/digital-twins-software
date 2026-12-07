@@ -30,6 +30,7 @@ body {
   position: absolute;
   top: 12px;
   left: 12px;
+  right: 340px; /* не заходити під кнопку звуку й індикатор зв’язку — переноситься на другий рядок */
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -354,4 +355,36 @@ body {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.bench {
+  position: absolute;
+  bottom: 36px;
+  left: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #ffffffee;
+  box-shadow: 0 4px 16px #1f293333;
+  font-size: 12px;
+}
+
+.bench[hidden] {
+  display: none;
+}
+
+.bench h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.bench table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.bench th,
+.bench td {
+  padding: 3px 8px;
+  border-bottom: 1px solid #eef1f4;
+  text-align: right;
 }

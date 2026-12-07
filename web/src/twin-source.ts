@@ -74,8 +74,8 @@ export class TwinSource {
     }
   }
 
-  /** Накласти змінену частину двійника на збережений стан */
-  private applyChange(change: Thing): void {
+  /** Накласти змінену частину двійника на збережений стан (також використовує бенчмарк) */
+  applyChange(change: Thing): void {
     const name = nameOf(change);
     if (!name) return;
 
