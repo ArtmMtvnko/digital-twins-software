@@ -1,12 +1,14 @@
 /**
  * Вебзастосунок 3D-візуалізації цифрового двійника насосної станції.
  */
+import { Alerts } from './alerts.ts';
 import { BINDINGS } from './bindings.ts';
 import { Dashboard } from './dashboard.ts';
 import { StationEffects } from './effects.ts';
 import { COMPONENT_TITLES, COMPONENTS, findComponent, loadStationModel, type ComponentName } from './model.ts';
 import { Popup } from './popup.ts';
 import { StationScene } from './scene.ts';
+import { Sound } from './sound.ts';
 import { componentStatus, worst, type ComponentStatus } from './status.ts';
 import { TwinSource, type ConnectionStatus } from './twin-source.ts';
 
@@ -22,6 +24,22 @@ view.scene.add(model.root);
 const effects = new StationEffects(model);
 view.onFrame((dt) => effects.update(dt));
 const popup = new Popup();
+
+// ---------- Звукові сповіщення ----------
+
+const sound = new Sound();
+const alerts = new Alerts(sound, document.querySelector<HTMLElement>('#alert-banner')!);
+const soundToggle = document.querySelector<HTMLButtonElement>('#sound-toggle')!;
+
+soundToggle.addEventListener('click', () => {
+  if (sound.enabled) sound.disable();
+  else {
+    sound.enable();
+    sound.play('resolved'); // перевірка, що звук працює
+  }
+  soundToggle.textContent = sound.enabled ? '🔊 Звук увімкнено' : '🔇 Звук вимкнено';
+  soundToggle.classList.toggle('on', sound.enabled);
+});
 
 // ---------- Дані двійників ----------
 
@@ -63,6 +81,7 @@ function refresh(): void {
 
   renderPopup();
   dashboard.renderLive(statuses);
+  alerts.update(statuses);
 }
 
 // ---------- Спливна панель ----------
