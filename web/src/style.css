@@ -388,3 +388,12 @@ body {
   border-bottom: 1px solid #eef1f4;
   text-align: right;
 }
+
+.kpi-wide {
+  grid-column: span 2;
+}
+
+.kpi[data-anomaly='true'] {
+  border-color: #f0b429;
+  background: #fff8e6;
+}

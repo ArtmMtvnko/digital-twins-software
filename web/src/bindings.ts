@@ -19,6 +19,8 @@ export const BINDINGS: Record<ThingName, Reading[]> = {
     { label: 'Підвищення тиску', feature: 'summary', property: 'pressureBoost', unit: 'бар', digits: 2 },
     { label: 'Питома енерговитрата', feature: 'summary', property: 'specificEnergy', unit: 'кВт·год/м³', digits: 3 },
     { label: 'Дані застарілі', feature: 'summary', property: 'stale' },
+    { label: 'ML: аномалія', feature: 'analytics', property: 'anomaly' },
+    { label: 'ML: пояснення', feature: 'analytics', property: 'anomalyReason' },
   ],
   inlet: [
     { label: 'Тиск на вході', feature: 'hydraulics', property: 'pressure', unit: 'бар', digits: 2 },

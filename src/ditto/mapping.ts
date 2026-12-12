@@ -44,6 +44,12 @@ export const DITTO_TARGETS = new Map<string, DittoTarget>([
   ['derived.pressureBoost', target('station', 'summary', 'pressureBoost')],
   ['derived.specificEnergy', target('station', 'summary', 'specificEnergy')],
   ['stale', target('station', 'summary', 'stale')],
+
+  // ML-аналітика (КП 6)
+  ['analytics.anomaly', target('station', 'analytics', 'anomaly')],
+  ['analytics.anomalyScore', target('station', 'analytics', 'anomalyScore')],
+  ['analytics.anomalyReason', target('station', 'analytics', 'anomalyReason')],
+  ['analytics.anomalyComponent', target('station', 'analytics', 'anomalyComponent')],
 ]);
 
 /** Значення атрибута стану за його шляхом (для повної синхронізації при старті адаптера). */
@@ -79,6 +85,10 @@ export function readStateValue(state: TwinState, path: string): unknown {
     'derived.pressureBoost': state.derived.pressureBoost,
     'derived.specificEnergy': state.derived.specificEnergy,
     stale: state.stale,
+    'analytics.anomaly': state.analytics.anomaly,
+    'analytics.anomalyScore': state.analytics.anomalyScore,
+    'analytics.anomalyReason': state.analytics.anomalyReason,
+    'analytics.anomalyComponent': state.analytics.anomalyComponent,
   };
   return values[path] ?? null;
 }

@@ -21,6 +21,7 @@
     "model": "tsx scripts/build-model.ts",
     "anomaly": "tsx scripts/anomaly.ts",
     "dataset": "tsx scripts/generate-dataset.ts",
+    "ml:check": "tsx scripts/check-ml.ts",
     "web": "vite web",
     "web:build": "vite build web",
     "dev:api": "tsx watch src/history-api/index.ts",

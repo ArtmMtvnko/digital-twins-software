@@ -257,6 +257,7 @@ model_json = {
     "features": FEATURES,
     "scaler": {"mean": scaler.mean_.round(8).tolist(), "scale": scaler.scale_.round(8).tolist()},
     "threshold": round(results[best]["threshold"], 8),
+    "confirmWindows": CONFIRM_WINDOWS,
     "model": exported,
     "check": [
         {"features": test.loc[i, FEATURES].astype(float).round(8).tolist(), "score": round(float(scores[best][i]), 8)}

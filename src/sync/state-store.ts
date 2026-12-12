@@ -3,6 +3,7 @@
  * від правил синхронізації, перераховує похідні показники й сповіщає підписників.
  */
 import { config } from '../config.ts';
+import type { DetectionResult } from '../ml/detector.ts';
 import type { SensorValue } from '../shared/telemetry.ts';
 import type { Frame } from './resampler.ts';
 import { createInitialState, STATE_RULES, type Level, type PumpId, type TwinState } from './state.ts';
@@ -38,9 +39,18 @@ export class TwinStateStore {
   private lowPressureSince: number | null = null;
   /** Остання секунда, в якій від станції було хоч одне виміряне значення, мс. */
   private lastMeasuredAt: number | null = null;
+  /** Коли востаннє записувалася оцінка аномальності, мс. */
+  private lastScoreAt = -Infinity;
+  /** Ознака, якою пояснено поточну аномалію. */
+  private anomalyFeature: string | null = null;
 
   constructor(stationId: string) {
     this.state = createInitialState(stationId);
+  }
+
+  /** Чи застарілі дані (без копіювання всього стану). */
+  get isStale(): boolean {
+    return this.state.stale;
   }
 
   /** Поточний стан (копія). */
@@ -54,8 +64,11 @@ export class TwinStateStore {
     return () => this.listeners.delete(listener);
   }
 
-  /** Застосовує зміни одного кадру. Якщо стан змінився — збільшує версію й сповіщає підписників. */
-  apply(frame: Frame, syncChanges: StateChange[]): void {
+  /**
+   * Застосовує зміни одного кадру. Якщо стан змінився — збільшує версію й сповіщає підписників.
+   * detection — результат ML-моделі для цього кадру (undefined — модель не підключена).
+   */
+  apply(frame: Frame, syncChanges: StateChange[], detection?: DetectionResult | null): void {
     const measuredAt = new Date(frame.time).toISOString();
     const changes: TwinChange[] = [];
 
@@ -67,6 +80,7 @@ export class TwinStateStore {
     this.updateWindows(frame);
     changes.push(...this.updateDerived(frame));
     changes.push(...this.updateStale(frame));
+    if (detection !== undefined) changes.push(...this.updateAnalytics(frame, detection));
 
     if (changes.length === 0) return;
     this.state.version++;
@@ -190,6 +204,39 @@ export class TwinStateStore {
     if (stale === this.state.stale) return [];
     this.state.stale = stale;
     return [{ path: 'stale', value: stale, reason: 'event' }];
+  }
+
+  /**
+   * Результати ML-моделі: подія «аномалія» і пояснення — за подією, оцінка — періодично.
+   * Пояснення оновлюється лише на початку аномалії або коли змінилась головна ознака,
+   * щоб не надсилати в Ditto нове значення щосекунди.
+   */
+  private updateAnalytics(frame: Frame, detection: DetectionResult | null): TwinChange[] {
+    const changes: TwinChange[] = [];
+    const analytics = this.state.analytics;
+    const set = <K extends keyof typeof analytics>(field: K, value: (typeof analytics)[K], reason: SyncReason) => {
+      if (analytics[field] === value) return;
+      analytics[field] = value;
+      changes.push({ path: `analytics.${field}`, value, reason });
+    };
+
+    const anomaly = detection?.anomaly ?? false;
+    set('anomaly', anomaly, 'event');
+    if (anomaly && detection && detection.feature !== this.anomalyFeature) {
+      this.anomalyFeature = detection.feature;
+      set('anomalyReason', detection.reason, 'event');
+      set('anomalyComponent', detection.component, 'event');
+    } else if (!anomaly) {
+      this.anomalyFeature = null;
+      set('anomalyReason', null, 'event');
+      set('anomalyComponent', null, 'event');
+    }
+
+    if (detection && frame.time - this.lastScoreAt >= config.sync.periodicSyncS * 1000) {
+      this.lastScoreAt = frame.time;
+      set('anomalyScore', round(detection.score), 'periodic');
+    }
+    return changes;
   }
 
   private notify(update: StateUpdate): void {

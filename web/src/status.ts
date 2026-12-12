@@ -66,7 +66,23 @@ export function componentStatus(name: ComponentName, twins: TwinSource, online: 
       break;
   }
 
+  // ML-аналітика (КП 6): аномалія, яку виявила модель, позначається на елементі, до якого належить
+  // ознака з найбільшим відхиленням (pump — насос, що зараз працює)
+  if (twins.value('station', 'analytics', 'anomaly') === true && mlComponents(twins).includes(name)) {
+    warnings.push(`Аномалія (ML): ${String(twins.value('station', 'analytics', 'anomalyReason') ?? '')}`);
+  }
+
   if (alarms.length > 0) return { level: 'alarm', reasons: [...alarms, ...warnings] };
   if (warnings.length > 0) return { level: 'warning', reasons: warnings };
   return { level: 'normal', reasons: [] };
+}
+
+/** Елементи сцени, яких стосується аномалія від ML-моделі */
+function mlComponents(twins: TwinSource): ComponentName[] {
+  const component = twins.value('station', 'analytics', 'anomalyComponent');
+  if (component === 'pump') {
+    const running = (['pump1', 'pump2'] as const).filter((pump) => twins.value(pump, 'operation', 'state') === 'running');
+    return running.length > 0 ? [...running] : ['pump1', 'pump2'];
+  }
+  return typeof component === 'string' ? [component as ComponentName] : [];
 }

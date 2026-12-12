@@ -3,10 +3,14 @@
  * Конвеєр: приймання → буфер переупорядкування → валідація → фільтр викидів → ресемплінг до 1 Гц
  * → правила синхронізації → стан двійника в пам’яті → сповіщення підписників.
  * Історія телеметрії й змін стану записується в TimescaleDB.
+ * КП 6: кожен кадр оцінюється ML-моделлю виявлення аномалій (src/ml), результат — частина стану двійника.
  */
+import { existsSync } from 'node:fs';
 import { config } from '../config.ts';
 import { DittoAdapter } from '../ditto/adapter.ts';
 import { DittoClient } from '../ditto/client.ts';
+import { AnomalyDetector, type DetectionResult } from '../ml/detector.ts';
+import { AnomalyModel } from '../ml/model.ts';
 import { HistoryWriter } from './history.ts';
 import { LatencyStats } from './metrics.ts';
 import { startIngest, type IncomingTelemetry } from './ingest.ts';
@@ -23,6 +27,8 @@ const buffer = new ReorderBuffer<IncomingTelemetry>(
 );
 const outlierFilter = new OutlierFilter();
 const resampler = new Resampler(handleFrame);
+const detector = loadDetector();
+let lastAnomaly = false;
 const syncRules = new SyncRules();
 const store = new TwinStateStore(config.mqtt.stationId);
 const history = new HistoryWriter();
@@ -129,12 +135,46 @@ function preprocess(item: IncomingTelemetry): void {
   if (!resampler.add(sensorId, cleanValue, item.measuredAt)) stats.late++;
 }
 
+/** ML-модель виявлення аномалій (КП 6); без файлу моделі сервіс працює як раніше */
+function loadDetector(): AnomalyDetector | null {
+  if (!existsSync(config.ml.modelFile)) {
+    console.warn(`ML: файл моделі ${config.ml.modelFile} не знайдено — виявлення аномалій вимкнено`);
+    return null;
+  }
+  const model = AnomalyModel.load(config.ml.modelFile);
+  const mismatch = model.selfCheck();
+  console.log(
+    `ML: модель ${model.name}, вікно ${model.window} с, підтвердження ${model.confirmWindows} вікна поспіль; ` +
+      `розбіжність з Python ${mismatch.toExponential(1)}`,
+  );
+  return new AnomalyDetector(model);
+}
+
+/** Оцінка кадру ML-моделлю; поки дані застарілі, вікно скидається (утримані значення — не вимірювання) */
+function detect(frame: Frame): DetectionResult | null | undefined {
+  if (!detector) return undefined;
+  if (store.isStale) {
+    detector.reset();
+    return null;
+  }
+  const detection = detector.process(frame);
+  if (detection?.anomaly !== lastAnomaly && detection) {
+    lastAnomaly = detection.anomaly;
+    console.log(
+      detection.anomaly
+        ? `🤖 ML: АНОМАЛІЯ — ${detection.reason} (оцінка ${detection.score.toFixed(2)})`
+        : '🤖 ML: норма',
+    );
+  }
+  return detection;
+}
+
 /** Кадр на сітці 1 Гц: правила синхронізації вирішують, які значення переносити в стан двійника. */
 function handleFrame(frame: Frame): void {
   stats.frames++;
   const changes = syncRules.evaluate(frame);
   for (const change of changes) stats[change.reason]++;
-  store.apply(frame, changes);
+  store.apply(frame, changes, detect(frame));
 
   // Затримку рахуємо лише для свіжих вимірювань: утримані значення генеровано раніше
   const updatedAt = Date.now();

@@ -82,6 +82,11 @@ export const config = {
     flushIntervalMs: 1000,
   },
 
+  ml: {
+    /** Навчена модель виявлення аномалій (python ml/train.py); якщо файлу немає — сервіс працює без ML */
+    modelFile: process.env.ML_MODEL ?? 'ml/model.json',
+  },
+
   historyApi: {
     /** Порт HTTP API історії для дашборду (pnpm dev:api) */
     port: Number(process.env.HISTORY_API_PORT ?? 3001),

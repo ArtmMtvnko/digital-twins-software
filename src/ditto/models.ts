@@ -62,6 +62,14 @@ function stationModel(): ThingModel {
           stale: null, // true — дані від станції не надходять
         },
       },
+      analytics: {
+        properties: {
+          anomaly: false, // подія «аномалія» від ML-моделі (КП 6)
+          anomalyScore: null, // оцінка аномальності останнього вікна
+          anomalyReason: null, // пояснення: яка ознака відхиляється від норми
+          anomalyComponent: null, // inlet / pump / outlet / cabinet
+        },
+      },
     },
   };
 }

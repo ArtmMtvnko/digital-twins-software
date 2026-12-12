@@ -72,6 +72,18 @@ export interface StationDerived {
   pressureStatus: PressureStatus;
 }
 
+/** Результати ML-аналітики (КП 6). */
+export interface AnalyticsState {
+  /** Подія «аномалія» від ML-моделі активна. */
+  anomaly: boolean;
+  /** Оцінка аномальності останнього вікна (більше — аномальніше), оновлюється періодично. */
+  anomalyScore: number | null;
+  /** Пояснення для оператора: яка ознака найбільше відхиляється від норми. */
+  anomalyReason: string | null;
+  /** Елемент станції, до якого належить ця ознака: inlet / pump / outlet / cabinet. */
+  anomalyComponent: string | null;
+}
+
 export interface TwinState {
   stationId: string;
   inlet: InletState;
@@ -79,6 +91,7 @@ export interface TwinState {
   outlet: OutletState;
   cabinet: CabinetState;
   derived: StationDerived;
+  analytics: AnalyticsState;
 
   /** true, якщо від станції довше за STATE_RULES.staleAfterS не надходило даних. */
   stale: boolean;
@@ -126,6 +139,7 @@ export function createInitialState(stationId: string): TwinState {
     outlet: { pressure: null, flow: null, flowAvg1min: null },
     cabinet: { setpoint: null, mode: null },
     derived: { pressureBoost: null, specificEnergy: null, runningPumps: 0, pressureStatus: 'normal' },
+    analytics: { anomaly: false, anomalyScore: null, anomalyReason: null, anomalyComponent: null },
     stale: true,
     updatedAt: null,
     version: 0,

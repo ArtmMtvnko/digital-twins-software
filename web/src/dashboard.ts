@@ -128,12 +128,24 @@ export class Dashboard {
       kpi('Потужність', totalPower, 'кВт', 1),
       kpi('Працює насосів', value('station', 'summary', 'runningPumps'), 'з 2', 0),
       kpiText('Режим', typeof mode === 'string' ? (MODE_TITLES[mode] ?? mode) : '—'),
+      this.mlTile(),
     ].join('');
 
     this.statusList.innerHTML = COMPONENTS.map(
       (name) => `<li data-name="${name}"><span>${COMPONENT_TITLES[name]}</span>
         <span class="badge" data-level="${statuses[name].level}">${LEVEL_TITLES[statuses[name].level]}</span></li>`,
     ).join('');
+  }
+
+  /** Плитка ML-аналітики (КП 6): чи бачить модель аномалію і чому */
+  private mlTile(): string {
+    const anomaly = this.twins.value('station', 'analytics', 'anomaly');
+    const reason = this.twins.value('station', 'analytics', 'anomalyReason');
+    const score = this.twins.value('station', 'analytics', 'anomalyScore');
+    const text = anomaly === null ? '—' : anomaly ? 'Аномалія' : 'Норма';
+    const note = anomaly && typeof reason === 'string' ? reason : typeof score === 'number' ? `оцінка ${score.toFixed(2)}` : '';
+    return `<div class="kpi kpi-wide" data-anomaly="${anomaly === true}"><div class="kpi-label">ML-аналітика (One-Class SVM)</div>
+      <div class="kpi-value kpi-value-text">${text}</div><div class="kpi-note">${note}</div></div>`;
   }
 
   private setPeriod(minutes: number): void {
