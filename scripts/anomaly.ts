@@ -7,6 +7,9 @@
  *   leak      — витік у мережі кварталу
  *   vibration — підвищена вібрація насоса, що зараз працює (попередження)
  *   bearing   — критична вібрація насоса, що зараз працює (аварія)
+ *   spikes    — стрибки показів датчика тиску на виході
+ *   drift     — дрейф датчика тиску на виході
+ *   stuck     — зависання витратоміра
  *   stop      — завершити поточну аномалію
  * Тривалість — у симульованих годинах (1 год ≈ 1 хв реального часу).
  */
@@ -16,7 +19,7 @@ import { SIM_ANOMALY_TOPIC } from '../src/shared/telemetry.ts';
 
 const id = process.argv[2];
 if (!id) {
-  console.log('Вкажіть аномалію: pnpm anomaly fault|dryrun|leak|vibration|bearing|stop');
+  console.log('Вкажіть аномалію: pnpm anomaly fault|dryrun|leak|vibration|bearing|spikes|drift|stuck|stop');
   process.exit(1);
 }
 

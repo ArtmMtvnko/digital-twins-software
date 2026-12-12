@@ -1,6 +1,6 @@
-import { config } from '../config.ts';
-import { demandFactor, MAX_DEMAND_FACTOR } from './demand.ts';
-import { METERS_PER_BAR, Pump } from './pump.ts';
+import { config } from '../config.js';
+import { demandFactor, MAX_DEMAND_FACTOR } from './demand.js';
+import { METERS_PER_BAR, Pump } from './pump.js';
 
 export type Mode = 'auto' | 'night' | 'service';
 
@@ -27,6 +27,11 @@ export class Station {
   leakFlow = 0;
   /** Якщо задано, тиск у водогоні примусово дорівнює цьому значенню, бар. */
   inletPressureOverride: number | null = null;
+  /**
+   * Несправності датчиків: спотворення показу датчика за його ідентифікатором.
+   * Сама величина в моделі станції не змінюється — хибним стає лише вимірювання.
+   */
+  readonly sensorFaults = new Map<string, (measured: number) => number>();
 
   // Таймери логіки ПЛК, с
   private lowInletTimer = 0;

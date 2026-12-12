@@ -20,6 +20,7 @@
     "twins:watch": "tsx scripts/watch-twins.ts",
     "model": "tsx scripts/build-model.ts",
     "anomaly": "tsx scripts/anomaly.ts",
+    "dataset": "tsx scripts/generate-dataset.ts",
     "web": "vite web",
     "web:build": "vite build web",
     "dev:api": "tsx watch src/history-api/index.ts",

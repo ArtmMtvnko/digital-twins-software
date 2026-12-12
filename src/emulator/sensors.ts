@@ -1,8 +1,8 @@
-import { config } from '../config.ts';
-import type { SensorValue } from '../shared/telemetry.ts';
-import type { Pump } from './pump.ts';
-import { gaussian } from './random.ts';
-import type { Station } from './station.ts';
+import { config } from '../config.js';
+import type { SensorValue } from '../shared/telemetry.js';
+import type { Pump } from './pump.js';
+import { gaussian } from './random.js';
+import type { Station } from './station.js';
 
 /** fast = 10 Гц, normal = 1 Гц, slow = 0,1 Гц, event = лише коли значення змінилося. */
 export type Frequency = 'fast' | 'normal' | 'slow' | 'event';
@@ -20,6 +20,8 @@ export interface Sensor {
   noise?: number;
   /** Скільки знаків після коми залишати. */
   decimals?: number;
+  /** Поточна несправність датчика (спотворення показу), якщо є. */
+  fault?: () => ((measured: number) => number) | undefined;
 }
 
 function pumpSensors(pump: Pump): Sensor[] {
@@ -33,7 +35,7 @@ function pumpSensors(pump: Pump): Sensor[] {
 }
 
 export function createSensors(station: Station): Sensor[] {
-  return [
+  const sensors: Sensor[] = [
     { id: 'inlet.pressure', unit: 'bar', frequency: 'normal', read: () => station.inletPressure, range: [0, 10], noise: 0.02 },
     { id: 'inlet.dry_run', unit: '', frequency: 'event', read: () => station.dryRun },
     { id: 'outlet.pressure', unit: 'bar', frequency: 'normal', read: () => station.outletPressure, range: [0, 10], noise: 0.02 },
@@ -42,6 +44,8 @@ export function createSensors(station: Station): Sensor[] {
     { id: 'cabinet.mode', unit: '', frequency: 'event', read: () => station.mode },
     ...station.pumps.flatMap((pump) => pumpSensors(pump)),
   ];
+  for (const sensor of sensors) sensor.fault = () => station.sensorFaults.get(sensor.id);
+  return sensors;
 }
 
 /** Те, що «показує» датчик: справжнє значення + шум, обрізане межами вимірювання й округлене. */
@@ -57,6 +61,10 @@ export function measure(sensor: Sensor): SensorValue {
     measured += spikeSize(sensor.range);
   }
 
+  // Несправність датчика (стрибки, дрейф, «зависання»), яку задала аномалія
+  const fault = sensor.fault?.();
+  if (fault) measured = fault(measured);
+
   const [min, max] = sensor.range ?? [-Infinity, Infinity];
   const clamped = Math.min(Math.max(measured, min), max);
   const factor = 10 ** (sensor.decimals ?? 2);
@@ -64,7 +72,7 @@ export function measure(sensor: Sensor): SensorValue {
 }
 
 /** Стрибок на 30–60 % діапазону датчика, випадково вгору або вниз. */
-function spikeSize([min, max]: [number, number]): number {
+export function spikeSize([min, max]: [number, number]): number {
   const magnitude = (max - min) * (0.3 + 0.3 * Math.random());
   return Math.random() < 0.5 ? magnitude : -magnitude;
 }
