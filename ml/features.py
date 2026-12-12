@@ -64,7 +64,6 @@ def add_frame_values(frames: pd.DataFrame) -> pd.DataFrame:
 def window_features(values: pd.DataFrame, window: int = WINDOW) -> pd.DataFrame:
     """
     Ознаки ковзного вікна, що закінчується на кожному кадрі.
-    Мітка вікна — мітка його останнього кадру (чи є аномалія зараз).
     Перші window-1 кадрів не мають повного вікна й відкидаються.
     """
     roll = values.rolling(window)
@@ -88,9 +87,15 @@ def window_features(values: pd.DataFrame, window: int = WINDOW) -> pd.DataFrame:
             "is_night": values["is_night"],
         }
     )
-    for column in ["time", "sim_hour", "label"]:
+    for column in ["time", "sim_hour"]:
         if column in values:
             features[column] = values[column]
+    if "label" in values:
+        # Мітка вікна: тип аномалії, якщо у вікно потрапив хоч один аномальний кадр
+        # (ознаки вікна «пам’ятають» аномалію ще window-1 кадрів після її завершення)
+        labels = values["label"]
+        features["label"] = labels.where(labels != "normal").ffill(limit=window - 1).fillna("normal")
+        features["frame_label"] = labels
     return features.iloc[window - 1 :].reset_index(drop=True)
 
 
