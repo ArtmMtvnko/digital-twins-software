@@ -1,7 +1,7 @@
 /**
  * Налаштування Vite для вебзастосунку.
  *
- * Запити до /history проксуються в API історії (pnpm dev:api), до /api — в Eclipse Ditto. Так браузер звертається лише до власного
+ * Запити до /history, /forecast, /anomalies проксуються в API історії (pnpm dev:api), до /api — в Eclipse Ditto. Так браузер звертається лише до власного
  * сервера (немає проблеми CORS), а логін і пароль Ditto не потрапляють у код сторінки:
  * заголовок Authorization додає проксі.
  */
@@ -15,6 +15,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/history': HISTORY_API_URL,
+      '/forecast': HISTORY_API_URL,
+      '/anomalies': HISTORY_API_URL,
       '/api': {
         target: DITTO_URL,
         changeOrigin: true,

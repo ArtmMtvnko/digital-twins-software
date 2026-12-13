@@ -2,9 +2,10 @@
  * Інформаційна панель поряд зі сценою:
  * - поточні значення ключових показників (з Ditto, у реальному часі);
  * - стан кожного елемента станції;
- * - графіки часових рядів за обраний період (з TimescaleDB через API історії).
+ * - графіки часових рядів за обраний період (з TimescaleDB через API історії);
+ * - КП 6: прогноз вібрації з довірчим коридором і позначки аномалій від ML-моделі на графіках.
  */
-import { fetchHistory, HistoryChart, type ChartSpec } from './charts.ts';
+import { fetchAnomalies, fetchForecast, fetchHistory, ForecastChart, HistoryChart, type ChartSpec } from './charts.ts';
 import { COMPONENT_TITLES, COMPONENTS, type ComponentName } from './model.ts';
 import { LEVEL_TITLES, worst, type ComponentStatus } from './status.ts';
 import type { TwinSource } from './twin-source.ts';
@@ -58,6 +59,7 @@ export class Dashboard {
   private readonly historyStatus: HTMLElement;
   private readonly periodButtons = new Map<number, HTMLButtonElement>();
   private readonly charts: HistoryChart[] = [];
+  private readonly forecast: ForecastChart;
   private minutes = PERIODS[0]!.minutes;
 
   constructor(
@@ -69,10 +71,13 @@ export class Dashboard {
       <div class="dashboard-header"></div>
       <div class="kpis"></div>
       <ul class="status-list"></ul>
+      <h2 class="section-title">Предиктивне обслуговування</h2>
+      <div class="chart forecast"></div>
       <div class="history-header">
         <h2>Історія</h2>
         <div class="periods"></div>
       </div>
+      <div class="anomaly-legend"><span class="anomaly-swatch"></span>аномалія (ML-модель)</div>
       <div class="charts"></div>
       <p class="muted history-status"></p>`;
 
@@ -94,6 +99,8 @@ export class Dashboard {
       periods.append(button);
       this.periodButtons.set(minutes, button);
     }
+
+    this.forecast = new ForecastChart(root.querySelector<HTMLElement>('.forecast')!);
 
     const chartsRoot = root.querySelector<HTMLElement>('.charts')!;
     for (const spec of CHARTS) {
@@ -156,12 +163,20 @@ export class Dashboard {
 
   private async refreshHistory(): Promise<void> {
     const sensors = [...new Set(this.charts.flatMap((chart) => chart.sensors))];
-    try {
-      const history = await fetchHistory(sensors, this.minutes);
-      for (const chart of this.charts) chart.setData(history);
+    const [history, anomalies, forecast] = await Promise.allSettled([
+      fetchHistory(sensors, this.minutes),
+      fetchAnomalies(this.minutes),
+      fetchForecast(),
+    ]);
+    if (forecast.status === 'fulfilled') this.forecast.setData(forecast.value);
+
+    if (history.status === 'fulfilled') {
+      const intervals = anomalies.status === 'fulfilled' ? anomalies.value : [];
+      for (const chart of this.charts) chart.setData(history.value, intervals);
       const time = new Date().toLocaleTimeString('uk-UA');
-      this.historyStatus.textContent = `Оновлено о ${time} · усереднення по ${history.bucketSeconds} с`;
-    } catch {
+      this.historyStatus.textContent =
+        `Оновлено о ${time} · усереднення по ${history.value.bucketSeconds} с · аномалій за період: ${intervals.length}`;
+    } else {
       this.historyStatus.textContent = 'Сховище історії недоступне (запущено pnpm dev:api?)';
     }
   }

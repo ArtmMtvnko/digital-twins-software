@@ -397,3 +397,28 @@ body {
   border-color: #f0b429;
   background: #fff8e6;
 }
+
+.section-title {
+  margin: 20px 0 0;
+  font-size: 16px;
+}
+
+.chart-note {
+  margin: 2px 0 4px;
+  font-size: 12px;
+  color: #52606d;
+}
+
+.anomaly-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #52606d;
+}
+
+.anomaly-swatch {
+  width: 14px;
+  height: 10px;
+  background: rgba(240, 180, 41, 0.45);
+}
