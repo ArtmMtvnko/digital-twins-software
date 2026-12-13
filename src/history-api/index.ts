@@ -7,10 +7,14 @@
  *
  * Щоб графік за 24 год не містив сотні тисяч точок, значення усереднюються по інтервалах
  * (time_bucket з TimescaleDB): інтервал підбирається так, щоб точок було не більше maxPoints.
+ *
+ * GET /forecast?pump=pump1|pump2 (без pump — насос, що працював найдовше за вікно)
+ *   → прогноз вібрації й час до аварійного порогу (КП 6, див. forecast.ts)
  */
 import { createServer, type ServerResponse } from 'node:http';
 import pg from 'pg';
 import { config } from '../config.ts';
+import { FORECAST, forecastVibration, type Sample } from './forecast.ts';
 
 /** Дозволені датчики: лише числові сигнали, які є в таблиці telemetry */
 const SENSORS = new Set([
@@ -47,6 +51,38 @@ async function history(sensors: string[], minutes: number): Promise<{ bucketSeco
   return { bucketSeconds, series };
 }
 
+/** Вібрація й оберти обох насосів за останні fitMinutes, по 10 с; час — хвилини відносно «зараз» */
+const FORECAST_QUERY = `
+  SELECT sensor_id,
+         extract(epoch FROM time_bucket('10 seconds', time) + interval '5 seconds' - now()) / 60 AS minute,
+         avg(value_number) AS value
+  FROM telemetry
+  WHERE sensor_id IN ('pump1.vibration', 'pump1.speed', 'pump2.vibration', 'pump2.speed')
+    AND time > now() - make_interval(mins => $1)
+    AND value_number IS NOT NULL
+  GROUP BY sensor_id, minute`;
+
+async function forecast(requested: string | null): Promise<unknown> {
+  const result = await pool.query<{ sensor_id: string; minute: number; value: number }>(FORECAST_QUERY, [
+    FORECAST.fitMinutes,
+  ]);
+
+  const samples = (pump: string): Sample[] => {
+    const speed = new Map<number, number>();
+    for (const row of result.rows) if (row.sensor_id === `${pump}.speed`) speed.set(row.minute, row.value);
+    return result.rows
+      .filter((row) => row.sensor_id === `${pump}.vibration` && speed.has(row.minute))
+      .map((row) => ({ minute: Number(row.minute), vibration: row.value, speed: speed.get(row.minute)! }));
+  };
+  const running = (pump: string) => samples(pump).filter((sample) => sample.speed > 0).length;
+  const pump = requested ?? (running('pump2') > running('pump1') ? 'pump2' : 'pump1');
+
+  const prediction = forecastVibration(samples(pump));
+  return prediction
+    ? { pump, fitMinutes: FORECAST.fitMinutes, criticalVibration: FORECAST.criticalVibration, ...prediction }
+    : { pump, forecast: null, reason: `замало даних: насос має працювати хоча б ${FORECAST.minPoints * 10 / 60} хв з останніх ${FORECAST.fitMinutes}` };
+}
+
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(body));
@@ -54,6 +90,17 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/forecast') {
+    const pump = url.searchParams.get('pump');
+    if (pump !== null && pump !== 'pump1' && pump !== 'pump2') return send(res, 400, { error: 'pump: pump1 або pump2' });
+    try {
+      send(res, 200, await forecast(pump));
+    } catch (error) {
+      console.error(`Помилка прогнозу: ${(error as Error).message}`);
+      send(res, 503, { error: 'Сховище історії недоступне' });
+    }
+    return;
+  }
   if (req.method !== 'GET' || url.pathname !== '/history') return send(res, 404, { error: 'Not found' });
 
   const sensors = (url.searchParams.get('sensors') ?? '').split(',').filter((id) => SENSORS.has(id));
